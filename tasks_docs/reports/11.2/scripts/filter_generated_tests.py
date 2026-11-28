@@ -8,9 +8,16 @@ exception. Those tests are artifacts of the restricted classpath: when the
 same suite runs with the full Maven test classpath the exception does not
 happen, so the assertion always fails.
 
-This script removes test methods that contain EvoSuite's
-"// Undeclared exception!" marker together with NoClassDefFoundError, and
-writes a CSV describing what was removed.
+EvoSuite writes this artifact in two shapes:
+
+1. An "undeclared exception" test, marked with "// Undeclared exception!".
+2. A declared-exception test, with
+   fail("Expecting exception: NoClassDefFoundError") followed by a
+   catch(NoClassDefFoundError e) block.
+
+This script removes test methods that match either shape and writes a CSV
+describing what was removed. The CSV is merged with an existing log so
+re-running the script does not lose earlier removals.
 """
 
 import argparse
@@ -21,6 +28,7 @@ from pathlib import Path
 
 MARKER = "// Undeclared exception!"
 EXCEPTION = "NoClassDefFoundError"
+EXPECTED_FAILURE = f'fail("Expecting exception: {EXCEPTION}")'
 MISSING_CLASS = re.compile(r"^\s*//\s*([\w./$]+)\s*$", re.MULTILINE)
 
 
@@ -95,7 +103,9 @@ def clean_file(path: Path) -> list[dict[str, str]]:
             continue
 
         block = text[start:end]
-        if MARKER not in block or EXCEPTION not in block:
+        if EXCEPTION not in block:
+            continue
+        if MARKER not in block and EXPECTED_FAILURE not in block:
             continue
 
         missing = MISSING_CLASS.findall(block)
@@ -144,16 +154,28 @@ def main() -> int:
     for path in files:
         removed.extend(clean_file(path))
 
+    # Merge with the previous log so repeated runs keep the full history.
+    previous = []
+    if args.log.is_file():
+        with args.log.open(newline="", encoding="utf-8") as handle:
+            previous = list(csv.DictReader(handle))
+
+    seen = {(row["file"], row["test"]) for row in removed}
+    merged = [row for row in previous if (row["file"], row["test"]) not in seen]
+    merged.extend(removed)
+    merged.sort(key=lambda row: (row["file"], row["test"]))
+
     args.log.parent.mkdir(parents=True, exist_ok=True)
     with args.log.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=["file", "test", "reason", "missing_class"])
         writer.writeheader()
-        writer.writerows(removed)
+        writer.writerows(merged)
 
     for row in removed:
         print(f"removed {row['file']}#{row['test']} ({row['missing_class']})")
     print(f"Files scanned: {len(files)}")
-    print(f"Tests removed: {len(removed)}")
+    print(f"Tests removed now: {len(removed)}")
+    print(f"Tests removed in total: {len(merged)}")
     print(f"Log written: {args.log}")
     return 0
 
