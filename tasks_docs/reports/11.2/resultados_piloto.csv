@@ -1,0 +1,3 @@
+class,gerados,descartados,executados,falhas,erros,tempo_s
+org.openmrs.Visit,30,0,30,0,0,0.532
+org.openmrs.Condition,47,3,44,0,0,0.212
