@@ -1,0 +1,16 @@
+unidade,classes,status,duracao_s,mutantes_gerados,mortos,sobreviventes,sem_cobertura,score,test_strength
+lote-02,"org.openmrs.ConceptNameTag,org.openmrs.Visit,org.openmrs.ConceptAnswer,org.openmrs.FormField,org.openmrs.Diagnosis",ok,25,89,71,16,2,79.78,81.61
+lote-03,"org.openmrs.ConceptProposal,org.openmrs.PatientState,org.openmrs.PatientIdentifier,org.openmrs.FormResource,org.openmrs.Drug",ok,39,124,59,56,9,47.58,51.30
+lote-04,"org.openmrs.OrderGroup,org.openmrs.ProgramWorkflow,org.openmrs.MedicationDispense",ok,41,109,78,18,13,71.56,81.25
+lote-05,"org.openmrs.PersonAttribute,org.openmrs.ConceptNumeric,org.openmrs.Role",ok,52,121,59,52,10,48.76,53.15
+lote-06,"org.openmrs.Condition,org.openmrs.ConceptName,org.openmrs.Cohort",ok,158,231,115,59,57,49.78,66.09
+lote-07,"org.openmrs.Patient,org.openmrs.Allergy",ok,99,139,67,37,35,48.20,64.42
+lote-08,"org.openmrs.PersonAddress",ok,65,65,23,23,19,35.38,50.00
+lote-09,"org.openmrs.Location",ok,93,69,52,8,9,75.36,86.67
+lote-10,"org.openmrs.User",ok,161,90,54,19,17,60.00,73.97
+lote-11,"org.openmrs.PatientProgram",ok,278,119,47,45,27,39.50,51.09
+lote-12,"org.openmrs.Order",ok,395,159,52,56,51,32.70,48.15
+lote-13,"org.openmrs.Encounter",ok,284,163,55,36,72,33.74,60.44
+lote-14,"org.openmrs.Person",ok,938,179,74,78,27,41.34,48.68
+lote-15,"org.openmrs.Obs",ok,422,231,54,53,124,23.38,50.47
+lote-16,"org.openmrs.Concept",ok,2535,299,91,130,78,30.43,41.18
