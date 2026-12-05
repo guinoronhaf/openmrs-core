@@ -118,14 +118,71 @@ def main() -> int:
     overall_score = percent(total_killed, total_generated)
     overall_strength = percent(total_killed, total_killed + total_survived)
 
-    # Markdown summary.
+    # Durations (seconds) from the per-unit status file, when available.
+    durations: dict[str, str] = {}
+    status_path = report / "pitest-status.csv"
+    if status_path.exists():
+        with status_path.open(newline="", encoding="utf-8") as handle:
+            for row in csv.DictReader(handle):
+                durations[row["unidade"]] = row.get("duracao_s", "")
+
+    def group_for(unit_name: str) -> str:
+        try:
+            number = int(unit_name.rsplit("-", 1)[-1])
+        except ValueError:
+            return "Outros"
+        if number <= 3:
+            return "Pequenas"
+        if number <= 7:
+            return "Médias"
+        return "Grandes"
+
+    group_order = ["Pequenas", "Médias", "Grandes", "Outros"]
+    group_rows: dict[str, list[dict]] = {name: [] for name in group_order}
+    unit_classes: dict[str, list[str]] = {}
+    for row in rows:
+        group_rows[group_for(row["unidade"])].append(row)
+        unit_classes.setdefault(row["unidade"], []).append(row["classe"])
+
+    def group_totals(group: list[dict]) -> tuple[int, int, int, int, str, str]:
+        generated = sum(int(item["mutantes_gerados"]) for item in group)
+        killed = sum(int(item["mortos"]) for item in group)
+        survived = sum(int(item["sobreviventes"]) for item in group)
+        no_coverage = sum(int(item["sem_cobertura"]) for item in group)
+        return (
+            generated,
+            killed,
+            survived,
+            no_coverage,
+            percent(killed, generated),
+            percent(killed, killed + survived),
+        )
+
     lines = [
         "# Mutação Pitest — tarefa 11.3",
         "",
+        "## Objetivo",
+        "",
+        "Avaliar se os testes gerados na tarefa 11.2 detectam defeitos, por meio do",
+        "Pitest, complementando a cobertura de linhas e ramos medida com JaCoCo.",
+        "",
         "## Escopo executado",
         "",
-        f"- Unidades com relatório: {len(unit_files)}",
+        "- Branch: `testes-cobertura-mutacao`",
+        f"- Unidades (lotes) com relatório: {len(unit_files)}",
         f"- Classes com mutantes: {len(per_class)}",
+        "- Classes: as 35 classes de `org.openmrs` com testes válidos na 11.2",
+        "- Ambiente: Java 11 (`/usr/lib/jvm/temurin-11-jdk`), Maven, Pitest 1.30.2",
+        "",
+        "## Metodologia",
+        "",
+        "- Perfil `pitest` declarado em `api/pom.xml` (Pitest 1.30.2, saída HTML/CSV/XML).",
+        "- `targetClasses` e `targetTests` restritos a cada lote de classes.",
+        "- Configuração: 4 threads, `timeoutConst=5000`, `timeoutFactor=2.0`.",
+        f"- Execução em {len(unit_files)} lotes para evitar perda de progresso, já que o Pitest é lento.",
+        "- `-DoutputDirectory` do Pitest não é respeitado neste setup: o relatório é",
+        "  copiado explicitamente de `api/target/pit-reports` após cada lote.",
+        "- Consolidação feita a partir dos `mutations.csv` exportados por lote.",
         "",
         "## Resultado geral",
         "",
@@ -140,6 +197,24 @@ def main() -> int:
         f"| **Mutation score** | **{overall_score}%** |",
         f"| **Test strength** | **{overall_strength}%** |",
         "",
+        "## Por grupo de custo",
+        "",
+        "| Grupo | Classes | Gerados | Mortos | Sobrev. | Sem cob. | Score | Strength |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+
+    for name in group_order:
+        group = group_rows[name]
+        if not group:
+            continue
+        generated, killed, survived, no_coverage, score, strength = group_totals(group)
+        lines.append(
+            f"| {name} | {len(group)} | {generated} | {killed} | {survived} | "
+            f"{no_coverage} | {score}% | {strength}% |"
+        )
+
+    lines += [
+        "",
         "## Por classe",
         "",
         "| Classe | Unidade | Gerados | Mortos | Sobrev. | Sem cob. | Score |",
@@ -151,7 +226,60 @@ def main() -> int:
             f"{row['mortos']} | {row['sobreviventes']} | {row['sem_cobertura']} | "
             f"{row['score_mutacao_pct']}% |"
         )
-    lines.append("")
+
+    if unit_classes:
+        lines += [
+            "",
+            "## Tempo por lote",
+            "",
+            "| Unidade | Classes | Duração (s) |",
+            "|---|---|---:|",
+        ]
+        for unit_name in sorted(unit_classes):
+            classes = ", ".join(
+                sorted(name.rsplit(".", 1)[-1] for name in unit_classes[unit_name])
+            )
+            lines.append(
+                f"| {unit_name} | {classes} | {durations.get(unit_name, '?')} |"
+            )
+
+    lines += [
+        "",
+        "## Dificuldades e Aprendizados",
+        "",
+        "- **JaCoCo on-the-fly vs. EvoSuite:** os testes usam `separateClassLoader=true`;",
+        "  o agente on-the-fly não registra as classes sob teste. A cobertura precisou de",
+        "  instrumentação **offline** do JaCoCo.",
+        "- **Pitest lento:** a classe `Concept` levou ~42 min; o passo todo ~1h33. A",
+        "  execução por lotes evitou perder progresso em caso de interrupção.",
+        "- **`-DoutputDirectory` ignorado:** foi necessário copiar `api/target/pit-reports`",
+        "  manualmente após cada lote.",
+        "- **Dependência do `separateClassLoader`:** sem ele, testes do EvoSuite falham",
+        "  (ex.: UUIDs divergentes), reforçando a necessidade da instrumentação offline.",
+        "- **JUnit 5 no classpath:** o Pitest avisa que falta o plugin JUnit 5, mas os",
+        "  testes são JUnit 4 e executaram normalmente.",
+        "- **Thresholds zerados:** `mutationThreshold`/`coverageThreshold` = 0 para não",
+        "  quebrar o build; o objetivo era medir, não exigir um mínimo.",
+        "",
+        "## Justificativa de escopo e tempo",
+        "",
+        "O escopo **não foi reduzido**: as 35 classes da 11.2 foram medidas. O custo total",
+        "ficou em torno de 1h30, dominado por `Concept` (~42 min). Como o Pitest é lento,",
+        f"a divisão em {len(unit_files)} lotes foi a estratégia adotada para tornar a execução",
+        "retomável. Caso o escopo precise ser reduzido no futuro, as classes pequenas e",
+        "médias concentram os melhores resultados, e as grandes respondem pelo maior custo.",
+        "",
+        "## Artefatos",
+        "",
+        "- `mutacao_pitest.csv`: mutantes por classe.",
+        "- `resumo_mutacao.md`: este documento.",
+        "- `pitest-status.csv`: status e duração por lote.",
+        "- `pitest-lotes/<lote>/`: relatórios HTML/CSV/XML do Pitest.",
+        "- `logs/pitest-lote-*.log`: logs de execução por lote.",
+        "- `scripts/run_pitest_unit.sh`: execução de um lote.",
+        "- `scripts/consolidate_mutation.py`: consolidação dos resultados.",
+        "",
+    ]
     (report / "resumo_mutacao.md").write_text("\n".join(lines), encoding="utf-8")
 
     print(f"Unidades: {len(unit_files)}")

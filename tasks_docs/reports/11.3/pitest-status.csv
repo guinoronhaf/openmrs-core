@@ -1,4 +1,5 @@
 unidade,classes,status,duracao_s,mutantes_gerados,mortos,sobreviventes,sem_cobertura,score,test_strength
+lote-01,"org.openmrs.PatientIdentifierType,org.openmrs.OrderType,org.openmrs.ConceptSet,org.openmrs.ConceptDescription,org.openmrs.Field",ok,19,69,50,11,8,72.46,81.97
 lote-02,"org.openmrs.ConceptNameTag,org.openmrs.Visit,org.openmrs.ConceptAnswer,org.openmrs.FormField,org.openmrs.Diagnosis",ok,25,89,71,16,2,79.78,81.61
 lote-03,"org.openmrs.ConceptProposal,org.openmrs.PatientState,org.openmrs.PatientIdentifier,org.openmrs.FormResource,org.openmrs.Drug",ok,39,124,59,56,9,47.58,51.30
 lote-04,"org.openmrs.OrderGroup,org.openmrs.ProgramWorkflow,org.openmrs.MedicationDispense",ok,41,109,78,18,13,71.56,81.25

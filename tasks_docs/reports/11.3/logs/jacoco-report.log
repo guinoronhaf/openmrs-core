@@ -1,0 +1,16 @@
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] --------------------< org.openmrs.api:openmrs-api >---------------------
+[INFO] Building openmrs-api 2.7.6
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- jacoco:0.8.12:report (default-cli) @ openmrs-api ---
+[INFO] Loading execution data file /home/guilherme/computacao/ufcg/graduacao/periodos/sexto/es/real/repos/projeto-real/repo-openmrs/api/target/jacoco-offline.exec
+[INFO] Analyzed bundle 'openmrs-api' with 696 classes
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  1.281 s
+[INFO] Finished at: 2026-12-04T19:44:34-03:00
+[INFO] ------------------------------------------------------------------------

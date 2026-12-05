@@ -81,6 +81,9 @@ nb-configuration.xml
 ### log files ###
 **/logs
 *.log
+# Task 11.3 report logs are deliverables and must be versioned
+!tasks_docs/reports/11.3/logs/
+!tasks_docs/reports/11.3/logs/*.log
 #############
 
 !.editorconfig
